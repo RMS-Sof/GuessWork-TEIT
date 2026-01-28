@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Concept Guessing Game</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #1e40af;
+            --success: #16a34a;
+            --error: #dc2626;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: var(--secondary);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .game-container {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 2rem;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e5e7eb;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        .subject-badge {
+            background-color: #dbeafe;
+            color: #1e40af;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 12px;
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            background-color: var(--secondary);
+        }
+
+        button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .feedback {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .feedback.correct {
+            display: block;
+            background-color: #dcfce7;
+            color: var(--success);
+            border: 1px solid #86efac;
+        }
+
+        .feedback.incorrect {
+            display: block;
+            background-color: #fee2e2;
+            color: var(--error);
+            border: 1px solid #fca5a5;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .final-score {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade {
+            animation: fadeIn 0.4s ease-out;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Guess the Concept Game for TEIT</h1>
+    <p>Designed by Prof. Rahul M. Samant  |  HOD-IT, NBNSTIC.</p>
+
+    <div id="start-screen" class="game-container">
+        <h3>Are you ready to test your knowledge?</h3>
+        <p>You will face 10 random questions from the domain of DSBDA, ML and CNS</p>
+        <button onclick="startGame()">Start Quiz</button>
+    </div>
+
+    <div id="game-screen" class="game-container hidden">
+        <div class="stats-bar">
+            <span id="question-counter">Question: 1/10</span>
+            <span id="score-display">Score: 0</span>
+        </div>
+
+        <div id="question-container" class="animate-fade">
+            <span id="subject-tag" class="subject-badge">Subject</span>
+            <p id="question-description" class="question-text">Description goes here...</p>
+            
+            <input type="text" id="user-input" placeholder="Type your answer here..." autocomplete="off">
+            <br>
+            <button id="submit-btn" onclick="checkAnswer()">Submit Answer</button>
+            <button id="next-btn" onclick="nextQuestion()" class="hidden">Next Question</button>
+        </div>
+
+        <div id="feedback-area" class="feedback"></div>
+    </div>
+
+    <div id="end-screen" class="game-container hidden">
+        <h2>Quiz Completed!</h2>
+        <p>Your Final Score:</p>
+        <div class="final-score"><span id="final-score">0</span> / 100</div>
+        <p id="final-message"></p>
+        <button onclick="location.reload()">Play Again</button>
+    </div>
+
+    <script>
+        // --- DATASET: 40 Concepts (10 per subject) ---
+        const database = [
+            // Big Data Analytics
+            { subject: "Big Data", answer: "MapReduce", clue: "A programming model and processing technique for distributed computing based on Java." },
+            { subject: "Big Data", answer: "Hadoop", clue: "An open-source framework that allows for the distributed processing of large data sets across clusters of computers." },
+            { subject: "Big Data", answer: "Spark", clue: "An analytics engine for big data processing, known for being 100x faster than Hadoop for in-memory processing." },
+            { subject: "Big Data", answer: "HDFS", clue: "The primary distributed storage used by Hadoop applications (Hadoop Distributed File System)." },
+            { subject: "Big Data", answer: "NoSQL", clue: "A class of database management systems that do not use the relational model (e.g., MongoDB, Cassandra)." },
+            { subject: "Big Data", answer: "Volume", clue: "One of the 4 Vs of Big Data: referring to the sheer size of the data generated." },
+            { subject: "Big Data", answer: "Velocity", clue: "One of the 4 Vs of Big Data: referring to the speed at which data is generated and processed." },
+            { subject: "Big Data", answer: "Variety", clue: "One of the 4 Vs of Big Data: referring to the different types of data (structured, unstructured, semi-structured)." },
+            { subject: "Big Data", answer: "Hive", clue: "A data warehouse software project built on top of Hadoop for providing data query and analysis." },
+            { subject: "Big Data", answer: "Veracity", clue: "The quality or trustworthiness of data, often considered the 4th V of Big Data." },
+
+            // Data Science
+            { subject: "Data Science", answer: "Regression", clue: "A statistical method used in finance, investing, and other disciplines that attempts to determine the strength of the relationship between one dependent variable and a series of independent variables." },
+            { subject: "Data Science", answer: "Classification", clue: "A supervised learning approach where the target variable is categorical (e.g., Spam vs Not Spam)." },
+            { subject: "Data Science", answer: "Clustering", clue: "An unsupervised learning task that involves grouping data points together based on similarity." },
+            { subject: "Data Science", answer: "Pandas", clue: "A popular Python library used for data manipulation and analysis, offering data structures like DataFrames." },
+            { subject: "Data Science", answer: "NumPy", clue: "The fundamental package for scientific computing in Python, providing support for arrays and matrices." },
+            { subject: "Data Science", answer: "Visualization", clue: "The graphical representation of information and data (e.g., using Matplotlib or Tableau)." },
+            { subject: "Data Science", answer: "Data Cleaning", clue: "The process of fixing or removing incorrect, corrupted, incorrectly formatted, duplicate, or incomplete data within a dataset." },
+            { subject: "Data Science", answer: "ETL", clue: "Extract, Transform, Load - the general procedure of copying data from one or more sources into a destination system." },
+            { subject: "Data Science", answer: "Overfitting", clue: "A modeling error that occurs when a function is too closely fit to a limited set of data points." },
+            { subject: "Data Science", answer: "EDA", clue: "Exploratory Data Analysis - an approach to analyzing data sets to summarize their main characteristics, often with visual methods." },
+
+            // Computer Networks
+            { subject: "Networks", answer: "OSI Model", clue: "A conceptual framework used to describe the functions of a networking system, consisting of 7 layers." },
+            { subject: "Networks", answer: "TCP/IP", clue: "The conceptual model and set of communications protocols used in the Internet and similar computer networks." },
+            { subject: "Networks", answer: "DNS", clue: "The phonebook of the Internet, translating domain names to IP addresses." },
+            { subject: "Networks", answer: "HTTP", clue: "Hypertext Transfer Protocol - the foundation of data communication for the World Wide Web." },
+            { subject: "Networks", answer: "Router", clue: "A networking device that forwards data packets between computer networks." },
+            { subject: "Networks", answer: "Switch", clue: "A device that connects devices within a network (LAN) and forwards data only to the device that needs to receive it." },
+            { subject: "Networks", answer: "IP Address", clue: "A unique string of numbers separated by periods that identifies each computer using the Internet Protocol to communicate over a network." },
+            { subject: "Networks", answer: "Firewall", clue: "A network security device that monitors and filters incoming and outgoing network traffic." },
+            { subject: "Networks", answer: "Latency", clue: "The time it takes for data to pass from one point on a network to another." },
+            { subject: "Networks", answer: "Bandwidth", clue: "The maximum rate of data transfer across a given path." },
+
+            // Machine Learning
+            { subject: "Machine Learning", answer: "Supervised Learning", clue: "A type of ML where the model is trained on labeled data." },
+            { subject: "Machine Learning", answer: "Unsupervised Learning", clue: "A type of ML where the model works on data that is neither classified nor labeled." },
+            { subject: "Machine Learning", answer: "Neural Network", clue: "A series of algorithms that endeavors to recognize underlying relationships in a set of data through a process that mimics the way the human brain operates." },
+            { subject: "Machine Learning", answer: "Decision Tree", clue: "A flowchart-like structure in which each internal node represents a 'test' on an attribute." },
+            { subject: "Machine Learning", answer: "SVM", clue: "Support Vector Machine - a supervised learning model used for classification and regression analysis." },
+            { subject: "Machine Learning", answer: "Gradient Descent", clue: "An optimization algorithm used to minimize some function by iteratively moving in the direction of steepest descent." },
+            { subject: "Machine Learning", answer: "Bias Variance Tradeoff", clue: "The conflict when trying to minimize these two sources of error that prevent supervised learning algorithms from generalizing beyond their training set." },
+            { subject: "Machine Learning", answer: "Epoch", clue: "One complete pass of the training dataset through the algorithm." },
+            { subject: "Machine Learning", answer: "Precision", clue: "The quality of a positive prediction made by the model (True Positives / (True Positives + False Positives))." },
+            { subject: "Machine Learning", answer: "Recall", clue: "The ability of a model to find all the relevant cases within a dataset (True Positives / (True Positives + False Negatives))." }
+        ];
+
+        // --- GAME STATE ---
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let totalQuestions = 10; // Number of questions per game session
+
+        // --- DOM ELEMENTS ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const subjectTag = document.getElementById('subject-tag');
+        const questionDesc = document.getElementById('question-description');
+        const userInput = document.getElementById('user-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const feedbackArea = document.getElementById('feedback-area');
+        const scoreDisplay = document.getElementById('score-display');
+        const questionCounter = document.getElementById('question-counter');
+
+        // --- UTILITIES ---
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        // --- GAME LOGIC ---
+        function startGame() {
+            // Shuffle database and pick the first 10 for this session
+            const shuffledDb = shuffle([...database]);
+            currentQuestions = shuffledDb.slice(0, totalQuestions);
+            
+            currentIndex = 0;
+            score = 0;
+            
+            startScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = currentQuestions[currentIndex];
+            
+            // UI Reset
+            subjectTag.textContent = q.subject;
+            questionDesc.textContent = q.clue;
+            userInput.value = '';
+            userInput.disabled = false;
+            userInput.focus();
+            
+            feedbackArea.className = 'feedback';
+            feedbackArea.style.display = 'none';
+            
+            submitBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            
+            // Update Stats
+            scoreDisplay.textContent = `Score: ${score}`;
+            questionCounter.textContent = `Question: ${currentIndex + 1}/${totalQuestions}`;
+            
+            // Re-trigger animation
+            const container = document.getElementById('question-container');
+            container.classList.remove('animate-fade');
+            void container.offsetWidth; // trigger reflow
+            container.classList.add('animate-fade');
+        }
+
+        function checkAnswer() {
+            const userAns = userInput.value.trim().toLowerCase();
+            const correctAns = currentQuestions[currentIndex].answer;
+            const correctAnsLower = correctAns.toLowerCase();
+
+            if (!userAns) return;
+
+            userInput.disabled = true;
+            submitBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+
+            // Logic to check answer (allows for exact match)
+            if (userAns === correctAnsLower) {
+                score += 10;
+                feedbackArea.textContent = "Correct! Well done.";
+                feedbackArea.classList.add('correct');
+            } else {
+                feedbackArea.innerHTML = `<strong>Incorrect.</strong> The correct answer was: <strong>${correctAns}</strong>`;
+                feedbackArea.classList.add('incorrect');
+            }
+            
+            scoreDisplay.textContent = `Score: ${score}`;
+            feedbackArea.style.display = 'block';
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < totalQuestions) {
+                loadQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            document.getElementById('final-score').textContent = score;
+            
+            const msg = document.getElementById('final-message');
+            if(score === 100) msg.textContent = "Perfect! You are a Tech Wizard!";
+            else if(score >= 80) msg.textContent = "Great job! You know your stuff.";
+            else if(score >= 50) msg.textContent = "Not bad, but keep studying!";
+            else msg.textContent = "Time to hit the books again.";
+        }
+
+        // Allow pressing Enter to submit
+        userInput.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                if (!userInput.disabled) {
+                    checkAnswer();
+                } else if (!nextBtn.classList.contains('hidden')) {
+                    nextQuestion();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
